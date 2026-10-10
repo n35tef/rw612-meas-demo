@@ -1,0 +1,478 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RW612 Meas-Demo</title>
+<style>
+  :root {
+    color-scheme: light;
+    --surface-1: #fcfcfb;
+    --surface-2: #f1f0ec;
+    --border: #dcdad3;
+    --grid: #e6e4de;
+    --grid-strong: #cfcdc5;
+    --text-primary: #0b0b0b;
+    --text-secondary: #52514e;
+    --text-muted: #77766f;
+    --series-1: #2a78d6;
+    --accent-ink: #ffffff;
+    --good: #0d7a4f;
+    --serious: #b3261e;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:where(:not([data-theme="light"])) {
+      color-scheme: dark;
+      --surface-1: #1a1a19;
+      --surface-2: #242423;
+      --border: #3a3a38;
+      --grid: #2c2c2a;
+      --grid-strong: #43433f;
+      --text-primary: #ffffff;
+      --text-secondary: #c3c2b7;
+      --text-muted: #9a998f;
+      --series-1: #3987e5;
+      --good: #4fc08d;
+      --serious: #ff8a80;
+    }
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --surface-1: #1a1a19;
+    --surface-2: #242423;
+    --border: #3a3a38;
+    --grid: #2c2c2a;
+    --grid-strong: #43433f;
+    --text-primary: #ffffff;
+    --text-secondary: #c3c2b7;
+    --text-muted: #9a998f;
+    --series-1: #3987e5;
+    --good: #4fc08d;
+    --serious: #ff8a80;
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--surface-1);
+    color: var(--text-primary);
+    font: 14px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  .wrap { max-width: 1100px; margin: 0 auto; padding: 16px; }
+  header { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+  h1 { font-size: 18px; margin: 0; font-weight: 600; }
+  .conn { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  input[type=text], select {
+    background: var(--surface-2); color: var(--text-primary);
+    border: 1px solid var(--border); border-radius: 6px; padding: 6px 8px; font: inherit;
+  }
+  input[type=text] { width: 150px; }
+  button {
+    background: var(--surface-2); color: var(--text-primary);
+    border: 1px solid var(--border); border-radius: 6px; padding: 6px 12px; font: inherit; cursor: pointer;
+  }
+  button.primary { background: var(--series-1); color: var(--accent-ink); border-color: transparent; }
+  button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--series-1); outline-offset: 2px; }
+  .connctl { display: inline-flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .served .connctl { display: none; }
+  .status { display: inline-flex; align-items: center; gap: 6px; color: var(--text-secondary); }
+  .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--text-muted); }
+  .dot.on { background: var(--good); }
+  .dot.err { background: var(--serious); }
+
+  .scope { position: relative; background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px; padding: 8px; }
+  canvas { display: block; width: 100%; height: 420px; touch-action: none; cursor: crosshair; }
+  .tip {
+    position: absolute; pointer-events: none; display: none;
+    background: var(--surface-1); border: 1px solid var(--border); border-radius: 6px;
+    padding: 6px 8px; font-size: 12px; white-space: nowrap; box-shadow: 0 2px 8px rgba(0,0,0,.15);
+  }
+  .tip strong { font-size: 14px; }
+  .tip .key { display: inline-block; width: 14px; height: 0; border-top: 2px solid var(--series-1); vertical-align: middle; margin-right: 6px; }
+
+  .controls { display: flex; flex-wrap: wrap; gap: 12px 20px; margin: 12px 0; align-items: center; }
+  .controls label { display: inline-flex; gap: 6px; align-items: center; color: var(--text-secondary); }
+  input[type=range] { width: 140px; }
+
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 8px; }
+  .stat { background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; }
+  .stat .v { font-size: 18px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .stat .k { font-size: 12px; color: var(--text-secondary); }
+  .inputs { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 8px; }
+  .chip { display: inline-flex; align-items: center; gap: 8px; background: var(--surface-2); border: 1px solid var(--border);
+          border-radius: 999px; padding: 4px 12px; color: var(--text-secondary); }
+  .chip .led { width: 10px; height: 10px; border-radius: 50%; background: transparent; border: 2px solid var(--text-muted); }
+  .chip.on { color: var(--text-primary); border-color: var(--good); }
+  .chip.on .led { background: var(--good); border-color: var(--good); }
+  .note { color: var(--text-muted); font-size: 12px; margin-top: 12px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>RW612 Meas-Demo</h1>
+    <div class="conn">
+      <span class="connctl">
+        <label for="ip" class="status">Board IP</label>
+        <input id="ip" type="text" inputmode="decimal" placeholder="192.168.10.1" autocomplete="off" spellcheck="false">
+        <button id="connect" class="primary">Connect</button>
+        <button id="disconnect" disabled>Disconnect</button>
+      </span>
+      <span class="status"><span id="dot" class="dot"></span><span id="status">Disconnected</span></span>
+    </div>
+  </header>
+
+  <div class="scope">
+    <canvas id="plot" role="img" aria-label="Live oscilloscope trace of ADC channel A0"></canvas>
+    <div id="tip" class="tip"></div>
+  </div>
+
+  <div class="controls">
+    <button id="run">Stop</button>
+    <label>Time/div
+      <select id="tdiv">
+        <option value="0.0005">0.5 ms</option>
+        <option value="0.001">1 ms</option>
+        <option value="0.002">2 ms</option>
+        <option value="0.005">5 ms</option>
+        <option value="0.01" selected>10 ms</option>
+        <option value="0.02">20 ms</option>
+        <option value="0.05">50 ms</option>
+        <option value="0.1">100 ms</option>
+        <option value="0.2">200 ms</option>
+      </select>
+    </label>
+    <label>Vertical
+      <select id="vmode">
+        <option value="full" selected>Full range</option>
+        <option value="auto">Auto fit</option>
+      </select>
+    </label>
+    <label>Trigger
+      <select id="tmode">
+        <option value="rise" selected>Rising edge</option>
+        <option value="fall">Falling edge</option>
+        <option value="free">Free run</option>
+      </select>
+    </label>
+    <label><input id="autolevel" type="checkbox" checked> Auto level</label>
+    <label>Level <input id="level" type="range" min="0" max="1800" step="5" value="600"> <span id="levelv">600 mV</span></label>
+  </div>
+
+  <div class="inputs" aria-label="Digital inputs">
+    <span class="chip" id="in-btn1"><span class="led"></span>User button SW2</span>
+  </div>
+
+  <div class="stats">
+    <div class="stat"><div class="v" id="s-vpp">–</div><div class="k">Vpp</div></div>
+    <div class="stat"><div class="v" id="s-min">–</div><div class="k">Min</div></div>
+    <div class="stat"><div class="v" id="s-max">–</div><div class="k">Max</div></div>
+    <div class="stat"><div class="v" id="s-mean">–</div><div class="k">Mean</div></div>
+    <div class="stat"><div class="v" id="s-freq">–</div><div class="k">Frequency</div></div>
+    <div class="stat"><div class="v" id="s-rate">–</div><div class="k">Sample rate</div></div>
+    <div class="stat"><div class="v" id="s-pota">–</div><div class="k">Pot (A2)</div></div>
+    <div class="stat"><div class="v" id="s-gen">–</div><div class="k">Generator</div></div>
+    <div class="stat"><div class="v" id="s-drop">0</div><div class="k">Dropped blocks</div></div>
+  </div>
+
+  <p class="note">The board is a Wi-Fi access point: join <code>rw612-meas-demo</code>, then browse to
+  <code>http://192.168.10.1/</code> (the board serves this page and streams from <code>ws://&lt;board-ip&gt;/ws</code>).
+  You can also open this file from disk and type the board's IP; https pages can't open an insecure WebSocket.
+  Add <code>?demo</code> to the URL for a synthetic signal.</p>
+</div>
+
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+const canvas = $("plot"), ctx = canvas.getContext("2d");
+const HDR = 24, MAGIC = 0x3243534f; // "OSC2"
+const CAP = 1 << 15;              // ring capacity in samples
+const DIVS_X = 10, DIVS_Y = 8;
+
+const ring = new Float32Array(CAP); // millivolts
+let total = 0;                      // samples ever written
+let rate = 0, vref = 1800, lastSeq = null, dropped = 0;
+let meta = { flags: 0, potA: null, potB: null, gen: null };
+let running = true, ws = null, demoTimer = null, reconnectTimer = null;
+let autoReconnect = false; // set when the page is served by the board itself
+let cursorX = null, lastDraw = null;
+
+// ---- connection --------------------------------------------------------
+function setStatus(text, cls) {
+  $("status").textContent = text;
+  $("dot").className = "dot" + (cls ? " " + cls : "");
+  const live = cls === "on" || text === "Connecting…";
+  $("disconnect").disabled = !live;
+}
+
+function pushBlock(buf) {
+  const dv = new DataView(buf);
+  if (buf.byteLength < HDR || dv.getUint32(0, true) !== MAGIC) return;
+  const seq = dv.getUint32(4, true);
+  const n = dv.getUint16(12, true);
+  const res = dv.getUint8(14);
+  rate = dv.getUint32(8, true);
+  vref = dv.getUint16(16, true) || 1800;
+  meta = { flags: dv.getUint8(15), potA: dv.getUint16(18, true), potB: null, gen: dv.getUint16(22, true) / 10 };
+  if (lastSeq !== null && seq !== ((lastSeq + 1) >>> 0)) dropped += (seq - lastSeq - 1) >>> 0;
+  lastSeq = seq;
+  if (!running) return;
+  const scale = vref / Math.pow(2, res);
+  for (let i = 0; i < n; i++) {
+    ring[total % CAP] = dv.getUint16(HDR + 2 * i, true) * scale;
+    total++;
+  }
+}
+
+function connect() {
+  disconnect();
+  const ip = $("ip").value.trim();
+  try { localStorage.setItem("osc-ip", ip); } catch (e) {}
+  if (new URLSearchParams(location.search).has("demo")) { startDemo(); return; }
+  if (!ip) { setStatus("Enter the board's IP address", "err"); return; }
+  setStatus("Connecting…");
+  ws = new WebSocket("ws://" + ip + "/ws");
+  ws.binaryType = "arraybuffer";
+  ws.onopen = () => { setStatus("Streaming", "on"); lastSeq = null; };
+  ws.onmessage = (ev) => pushBlock(ev.data);
+  ws.onerror = () => setStatus("Connection error", "err");
+  ws.onclose = () => {
+    if (!ws) return; // closed on purpose
+    ws = null;
+    if (autoReconnect) { setStatus("Reconnecting…"); reconnectTimer = setTimeout(connect, 2000); }
+    else setStatus("Disconnected");
+  };
+}
+
+function disconnect() {
+  if (reconnectTimer) { clearTimeout(reconnectTimer); reconnectTimer = null; }
+  if (demoTimer) { clearInterval(demoTimer); demoTimer = null; }
+  if (ws) { const w = ws; ws = null; w.close(); }
+}
+
+function startDemo() {
+  setStatus("Demo signal", "on");
+  rate = 10000; vref = 1800;
+  let t = 0;
+  const fill = (n) => {
+    for (let i = 0; i < n; i++, t++) {
+      const s = 425 + 235 * Math.sin(2 * Math.PI * 31.25 * t / rate) + (Math.random() - 0.5) * 50;
+      ring[total % CAP] = s; total++;
+    }
+  };
+  meta = { flags: 0, potA: 700, potB: 900, gen: 31.2 };
+  fill(4096);
+  demoTimer = setInterval(() => { if (running) fill(256); else t += 256; }, 25.6);
+}
+
+// ---- helpers -----------------------------------------------------------
+const at = (i) => ring[((i % CAP) + CAP) % CAP];
+const css = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+
+function fmtMv(v) { return Math.abs(v) >= 1000 ? (v / 1000).toFixed(3) + " V" : v.toFixed(0) + " mV"; }
+function fmtTime(s) {
+  const a = Math.abs(s);
+  return a >= 1 ? s.toFixed(2) + " s" : a >= 0.001 ? (s * 1e3).toFixed(2) + " ms" : (s * 1e6).toFixed(0) + " µs";
+}
+
+// Schmitt-trigger crossings of `level` in [from, to], with sub-sample interpolation.
+// A crossing only counts after the signal has moved `h` past the level on the other
+// side, so noise around the level can't create extra edges.
+function crossings(from, to, level, h, rising) {
+  const out = [];
+  let armed = false;
+  for (let i = from + 1; i <= to; i++) {
+    const a = at(i - 1), b = at(i);
+    if (rising ? b < level - h : b > level + h) armed = true;
+    if (armed && (rising ? (a < level && b >= level) : (a > level && b <= level))) {
+      out.push(i - 1 + (level - a) / (b - a));
+      armed = false;
+    }
+  }
+  return out;
+}
+
+// Latest crossing at or before `limit` (fractional sample index), or null.
+function findTrigger(latest, limit, level, h, rising) {
+  const from = Math.max(latest - Math.min(total, CAP) + 2, Math.floor(limit) - CAP / 2);
+  const c = crossings(from, Math.floor(limit) + 1, level, h, rising).filter((x) => x <= limit);
+  return c.length ? c[c.length - 1] : null;
+}
+
+// Frequency from the first to the last crossing over up to ~1.5 s of data.
+function estimateFreq(latest) {
+  const n = Math.min(total, CAP - 1, Math.round(rate * 1.5));
+  const from = latest - n + 1;
+  let lo = Infinity, hi = -Infinity;
+  for (let i = from; i <= latest; i++) { const v = at(i); if (v < lo) lo = v; if (v > hi) hi = v; }
+  if (hi - lo < 20) return null; // flat line
+  const c = crossings(from, latest, (lo + hi) / 2, (hi - lo) * 0.1, true);
+  if (c.length < 3) return null;
+  return (rate * (c.length - 1)) / (c[c.length - 1] - c[0]);
+}
+
+// ---- drawing -----------------------------------------------------------
+function resize() {
+  const dpr = window.devicePixelRatio || 1;
+  const r = canvas.getBoundingClientRect();
+  canvas.width = Math.round(r.width * dpr);
+  canvas.height = Math.round(r.height * dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+
+function draw() {
+  requestAnimationFrame(draw);
+  const W = canvas.clientWidth, H = canvas.clientHeight;
+  const m = { l: 56, r: 12, t: 10, b: 24 };
+  const pw = W - m.l - m.r, ph = H - m.t - m.b;
+  ctx.clearRect(0, 0, W, H);
+
+  const gridC = css("--grid"), gridS = css("--grid-strong"), txt = css("--text-secondary"), line = css("--series-1");
+  const tdiv = parseFloat($("tdiv").value);
+  const have = rate > 0 && total > 8;
+  const span = have ? Math.min(Math.round(tdiv * DIVS_X * rate), CAP / 2) : 1;
+  const pre = Math.round(span * 0.1);
+
+  // choose window
+  let first = 0, level = parseFloat($("level").value), trigIdx = null, xshift = 0;
+  let ymin = 0, ymax = vref;
+  if (have) {
+    const latest = total - 1;
+    let lo = Infinity, hi = -Infinity;
+    const probe = Math.min(span, total);
+    for (let i = latest - probe + 1; i <= latest; i++) { const v = at(i); if (v < lo) lo = v; if (v > hi) hi = v; }
+    if ($("autolevel").checked) {
+      level = (lo + hi) / 2;
+      $("level").value = Math.round(level);
+    }
+    $("levelv").textContent = Math.round(level) + " mV";
+    const tm = $("tmode").value;
+    if (tm !== "free") trigIdx = findTrigger(latest, latest - (span - pre), level, Math.max((hi - lo) * 0.1, 4), tm === "rise");
+    first = trigIdx !== null ? Math.floor(trigIdx) - pre : latest - span + 1;
+    xshift = trigIdx !== null ? -(trigIdx - Math.floor(trigIdx)) : 0;
+    if ($("vmode").value === "auto" && hi > lo) {
+      const pad = (hi - lo) * 0.15;
+      ymin = Math.max(0, lo - pad); ymax = hi + pad;
+    }
+  }
+  const ys = (mv) => m.t + ph - ((mv - ymin) / (ymax - ymin)) * ph;
+  const xs = (k) => m.l + ((k + xshift) / Math.max(span - 1, 1)) * pw;
+
+  // grid
+  ctx.lineWidth = 1; ctx.font = "11px system-ui, sans-serif"; ctx.fillStyle = txt;
+  ctx.textAlign = "right"; ctx.textBaseline = "middle";
+  for (let j = 0; j <= DIVS_Y; j++) {
+    const y = Math.round(m.t + (ph * j) / DIVS_Y) + 0.5;
+    ctx.strokeStyle = j === DIVS_Y ? gridS : gridC;
+    ctx.beginPath(); ctx.moveTo(m.l, y); ctx.lineTo(m.l + pw, y); ctx.stroke();
+    ctx.fillText(fmtMv(ymax - ((ymax - ymin) * j) / DIVS_Y), m.l - 6, y);
+  }
+  ctx.textAlign = "center"; ctx.textBaseline = "top";
+  for (let i = 0; i <= DIVS_X; i++) {
+    const x = Math.round(m.l + (pw * i) / DIVS_X) + 0.5;
+    ctx.strokeStyle = i === 0 ? gridS : gridC;
+    ctx.beginPath(); ctx.moveTo(x, m.t); ctx.lineTo(x, m.t + ph); ctx.stroke();
+    if (i % 2 === 0) ctx.fillText(fmtTime(tdiv * i), x, m.t + ph + 6);
+  }
+
+  lastDraw = null;
+  if (!have) {
+    ctx.fillStyle = txt; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText("Waiting for data…", m.l + pw / 2, m.t + ph / 2);
+    return;
+  }
+
+  // trace: min/max per pixel column when decimating, polyline otherwise
+  ctx.save();
+  ctx.beginPath(); ctx.rect(m.l, m.t, pw, ph); ctx.clip();
+  ctx.strokeStyle = line; ctx.lineWidth = 2; ctx.lineJoin = "round";
+  ctx.beginPath();
+  if (span > pw * 2) {
+    for (let px = 0; px < pw; px++) {
+      const a = first + Math.floor((px / pw) * span), b = first + Math.floor(((px + 1) / pw) * span);
+      let lo = Infinity, hi = -Infinity;
+      for (let i = a; i <= b; i++) { const v = at(i); if (v < lo) lo = v; if (v > hi) hi = v; }
+      ctx.moveTo(m.l + px + 0.5, ys(lo)); ctx.lineTo(m.l + px + 0.5, ys(hi));
+    }
+  } else {
+    for (let k = 0; k < span; k++) {
+      const x = xs(k), y = ys(at(first + k));
+      k === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+    }
+  }
+  ctx.stroke();
+  ctx.restore();
+
+  // trigger marker
+  if (trigIdx !== null) {
+    ctx.strokeStyle = txt; ctx.setLineDash([4, 4]); ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(m.l, Math.round(ys(level)) + 0.5); ctx.lineTo(m.l + pw, Math.round(ys(level)) + 0.5); ctx.stroke();
+    ctx.setLineDash([]);
+  }
+
+  // crosshair + tooltip
+  const tip = $("tip");
+  if (cursorX !== null && cursorX >= m.l && cursorX <= m.l + pw) {
+    const k = Math.max(0, Math.min(span - 1, Math.round(((cursorX - m.l) / pw) * (span - 1))));
+    const v = at(first + k), x = xs(k);
+    ctx.strokeStyle = txt; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(Math.round(x) + 0.5, m.t); ctx.lineTo(Math.round(x) + 0.5, m.t + ph); ctx.stroke();
+    ctx.fillStyle = line; ctx.beginPath(); ctx.arc(x, ys(v), 4, 0, 2 * Math.PI); ctx.fill();
+    ctx.strokeStyle = css("--surface-2"); ctx.lineWidth = 2; ctx.stroke();
+    tip.replaceChildren();
+    const row1 = document.createElement("div"), key = document.createElement("span"), val = document.createElement("strong");
+    key.className = "key"; val.textContent = fmtMv(v);
+    row1.append(key, val);
+    const row2 = document.createElement("div");
+    row2.textContent = "t = " + fmtTime(k / rate);
+    tip.append(row1, row2);
+    tip.style.display = "block";
+    const left = Math.min(x + 18, W - tip.offsetWidth - 4);
+    tip.style.left = left + 8 + "px";
+    tip.style.top = Math.max(8, ys(v) - 24) + "px";
+  } else {
+    tip.style.display = "none";
+  }
+
+  // inputs
+  $("in-btn1").classList.toggle("on", !!(meta.flags & 1));
+  $("s-pota").textContent = meta.potA === null ? "–" : fmtMv(meta.potA);
+  $("s-gen").textContent = meta.gen === null ? "–" : meta.gen.toFixed(1) + " Hz";
+
+  // stats over the visible window
+  let lo = Infinity, hi = -Infinity, sum = 0;
+  for (let k = 0; k < span; k++) { const v = at(first + k); if (v < lo) lo = v; if (v > hi) hi = v; sum += v; }
+  const f = estimateFreq(total - 1);
+  $("s-vpp").textContent = fmtMv(hi - lo);
+  $("s-min").textContent = fmtMv(lo);
+  $("s-max").textContent = fmtMv(hi);
+  $("s-mean").textContent = fmtMv(sum / span);
+  $("s-freq").textContent = f ? (f >= 1000 ? (f / 1000).toFixed(2) + " kHz" : f.toFixed(1) + " Hz") : "–";
+  $("s-rate").textContent = (rate / 1000).toFixed(rate % 1000 ? 1 : 0) + " kS/s";
+  $("s-drop").textContent = String(dropped);
+}
+
+// ---- wiring ------------------------------------------------------------
+canvas.addEventListener("pointermove", (e) => { cursorX = e.clientX - canvas.getBoundingClientRect().left; });
+canvas.addEventListener("pointerleave", () => { cursorX = null; });
+$("connect").addEventListener("click", connect);
+$("disconnect").addEventListener("click", () => { disconnect(); setStatus("Disconnected"); });
+$("ip").addEventListener("keydown", (e) => { if (e.key === "Enter") connect(); });
+$("run").addEventListener("click", () => { running = !running; $("run").textContent = running ? "Stop" : "Run"; });
+$("level").addEventListener("input", () => { $("autolevel").checked = false; });
+window.addEventListener("resize", resize);
+
+try { $("ip").value = localStorage.getItem("osc-ip") || ""; } catch (e) {}
+// Served by the board itself (http://<board-ip>/): connect back to that host automatically.
+const servedByBoard = location.protocol === "http:" && location.hostname;
+if (servedByBoard) {
+  $("ip").value = location.hostname;
+  autoReconnect = true;
+  document.body.classList.add("served");
+}
+resize();
+requestAnimationFrame(draw);
+if (new URLSearchParams(location.search).has("demo") || servedByBoard) connect();
+</script>
+</body>
+</html>

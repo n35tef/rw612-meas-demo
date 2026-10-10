@@ -1,0 +1,32 @@
+#include <zephyr/dt-bindings/adc/nxp,gau-adc.h>
+
+/ {
+	zephyr,user {
+		/* A0 (J4 pin 2) = GPIO42 = ADC0 channel 0 */
+		io-channels = <&adc0 0>;
+		/* DAC channel 1 = DAC_B = GPIO43 = A1 (J4 pin 4) */
+		dac = <&dac0>;
+		dac-channel-id = <1>;
+		dac-resolution = <10>;
+	};
+};
+
+&adc0 {
+	#address-cells = <1>;
+	#size-cells = <0>;
+
+	channel@0 {
+		reg = <0>;
+		zephyr,gain = "ADC_GAIN_1";
+		zephyr,reference = "ADC_REF_VDD_1";
+		zephyr,vref-mv = <1800>;
+		zephyr,acquisition-time = <ADC_ACQ_TIME_DEFAULT>;
+		zephyr,resolution = <12>;
+		zephyr,input-positive = <GAU_ADC_CH0>;
+	};
+};
+
+&dac0 {
+	nxp,conversion-rate = "500K";
+	nxp,output-voltage-range = "large";
+};

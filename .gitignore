@@ -1,0 +1,13 @@
+# west-managed checkouts (recreated by `west update`)
+/zephyr/
+/modules/
+/.west/
+
+# build output and local tooling
+/build/
+/.venv/
+/.vscode/
+/claude-session.txt
+
+# secrets
+secrets.conf

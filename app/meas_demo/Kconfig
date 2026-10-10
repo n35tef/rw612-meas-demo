@@ -1,0 +1,57 @@
+menu "RW612 meas-demo"
+
+config OSC_AP_SSID
+	string "Access point SSID"
+	default "rw612-meas-demo"
+
+config OSC_AP_PSK
+	string "Access point WPA2 passphrase (8-63 chars; empty = open network)"
+	default ""
+
+config OSC_SAMPLE_RATE_HZ
+	int "ADC sample rate in Hz"
+	default 10000
+	range 100 50000
+
+config OSC_BLOCK_SAMPLES
+	int "Samples per WebSocket block"
+	default 256
+	range 16 1024
+
+config OSC_ADC_RESOLUTION
+	int "ADC resolution in bits (12, 14 or 16)"
+	default 12
+
+config OSC_TEST_SIGNAL
+	bool "Generate a sine on DAC_B (A1)"
+	default y
+	help
+	  Wire A1 to A0 to see it on the ADC.
+
+config OSC_FREQ_DEFAULT_X10
+	int "Initial sine frequency before the first pot reading, in 0.1 Hz units"
+	default 312
+
+config OSC_FREQ_MIN_HZ
+	int "Sine frequency at the pot's minimum voltage (Hz)"
+	default 5
+
+config OSC_FREQ_MAX_HZ
+	int "Sine frequency at the pot's maximum voltage (Hz)"
+	default 200
+	help
+	  The DAC is updated at 5 kHz, so keep this at or below about 250 Hz.
+
+config OSC_POT_VMIN_MV
+	int "Pot voltage mapped to the minimum frequency (mV)"
+	default 0
+
+config OSC_POT_VMAX_MV
+	int "Pot voltage mapped to the maximum frequency (mV)"
+	default 1500
+	help
+	  Measure the real wiper maximum (shown on the web page) and set this to match.
+
+endmenu
+
+source "Kconfig.zephyr"
