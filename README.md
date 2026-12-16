@@ -1,8 +1,9 @@
 # rw612-meas-demo
 
-A small measurement demo for the NXP **FRDM-RW612** board (Zephyr RTOS). The board is a Wi-Fi
-access point and serves a web page that shows a live oscilloscope trace of ADC input A0. A DAC
-sine on A1 (jumpered to A0) is the test signal, and a potentiometer on A2 sets its frequency.
+A small real-time data-streaming demo for the NXP **FRDM-RW612** board (Zephyr RTOS). The board is
+its own Wi-Fi access point and streams live samples from ADC input A0 to a web page that plots them
+as they arrive. A DAC sine on A1 (jumpered to A0) is the test signal, and a potentiometer on A2 sets
+its frequency.
 
 - `app/meas_demo/` firmware (Zephyr app, also the west manifest `app/west.yml`)
 - `app/adc_dac_test/` early ADC/DAC throughput experiment
